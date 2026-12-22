@@ -1,0 +1,89 @@
+{
+  "entities": {
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Opt-in user feedback or troubleshooting report submitted by an authenticated user to the developer.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who submitted the report (immutable)."
+        },
+        "userEmail": {
+          "type": "string",
+          "description": "Optional authenticated email address of the submitting user."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Optional display name of the submitting user."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["FEEDBACK", "STREAM_ISSUE", "BUG_REPORT", "FEATURE_REQUEST"],
+          "description": "Report category chosen by the user."
+        },
+        "message": {
+          "type": "string",
+          "description": "Feedback or troubleshooting description (3 to 1500 characters)."
+        },
+        "sharePlaylistDiagnostics": {
+          "type": "boolean",
+          "description": "Explicit user opt-in flag indicating whether the user chose to share playlist diagnostics."
+        },
+        "playlistType": {
+          "type": "string",
+          "description": "Optional active source type (e.g. M3U_URL, XTREAM, LOCAL_M3U, NONE)."
+        },
+        "diagnosticLink": {
+          "type": "string",
+          "description": "Optional playlist link or redacted host included only when sharePlaylistDiagnostics is true."
+        },
+        "deviceSummary": {
+          "type": "string",
+          "description": "Optional device/player diagnostic summary (RAM tier, layout, player engine)."
+        },
+        "appVersion": {
+          "type": "string",
+          "description": "Application version string."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["OPEN", "RESOLVED"],
+          "description": "Current triage status managed by the developer admin."
+        },
+        "adminNote": {
+          "type": "string",
+          "description": "Optional developer troubleshooting reply or note (admin-only)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp() (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "category",
+        "message",
+        "sharePlaylistDiagnostics",
+        "appVersion",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/supportTickets/{ticketId}": {
+      "schema": {
+        "$ref": "#/entities/SupportTicket"
+      },
+      "description": "Opt-in user feedback and troubleshooting tickets; readable/deletable by the submitting owner or the verified developer admin, updatable only by the verified developer admin."
+    }
+  }
+}

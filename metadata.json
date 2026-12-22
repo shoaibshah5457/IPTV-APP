@@ -1,0 +1,6 @@
+{
+  "name": "LumaTV",
+  "description": "Modern IPTV player for M3U playlists and Xtream Codes with clean layouts for Android TV, tablets, and phones.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

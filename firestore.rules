@@ -1,0 +1,89 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email_verified == true && request.auth.token.email == 'shoaibshah5457@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidSupportTicket(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.category in ['FEEDBACK', 'STREAM_ISSUE', 'BUG_REPORT', 'FEATURE_REQUEST'] &&
+        data.message is string && data.message.size() >= 3 && data.message.size() <= 1500 &&
+        data.sharePlaylistDiagnostics is bool &&
+        data.appVersion is string && data.appVersion.size() >= 1 && data.appVersion.size() <= 32 &&
+        data.status in ['OPEN', 'RESOLVED'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (!('userEmail' in data) || (data.userEmail is string && data.userEmail.size() <= 120)) &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 80)) &&
+        (!('playlistType' in data) || (data.playlistType is string && data.playlistType.size() <= 32)) &&
+        (!('diagnosticLink' in data) || (data.sharePlaylistDiagnostics == true && data.diagnosticLink is string && data.diagnosticLink.size() <= 500)) &&
+        (!('deviceSummary' in data) || (data.deviceSummary is string && data.deviceSummary.size() <= 240)) &&
+        (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 500));
+    }
+
+    match /supportTickets/{ticketId} {
+      allow get: if isSignedIn() &&
+        isValidId(ticketId) &&
+        (existing().userId == request.auth.uid || isAdmin());
+
+      allow list: if isSignedIn() &&
+        (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+        isValidId(ticketId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'OPEN' &&
+        !('adminNote' in incoming()) &&
+        incoming().keys().hasAll([
+          'userId', 'category', 'message', 'sharePlaylistDiagnostics',
+          'appVersion', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'userEmail', 'displayName', 'category', 'message',
+          'sharePlaylistDiagnostics', 'playlistType', 'diagnosticLink',
+          'deviceSummary', 'appVersion', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        isValidSupportTicket(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(ticketId) &&
+        isValidSupportTicket(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']);
+
+      allow delete: if isSignedIn() &&
+        isValidId(ticketId) &&
+        (existing().userId == request.auth.uid || isAdmin());
+    }
+  }
+}
